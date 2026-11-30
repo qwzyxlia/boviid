@@ -16,7 +16,9 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 COPY package.json package-lock.json ./
-RUN npm ci
+# --ignore-scripts: postinstall запускает `prisma generate`, а schema.prisma
+# ещё не скопирована. Генерируем клиент ниже, после COPY . .
+RUN npm ci --ignore-scripts
 
 COPY . .
 
