@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: boviid
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /login
+    autoDeploy: true
+    envVars:
+      # SQLite внутри контейнера: при первом старте entrypoint применяет
+      # миграции, импортирует Excel и создаёт демо-пользователей.
+      - key: DATABASE_URL
+        value: file:./dev.db
+      # Секрет подписи сессии генерируется Render и не хранится в репозитории.
+      - key: SESSION_SECRET
+        generateValue: true
+      # Render спросит пароль при создании сервиса — в публичный репозиторий
+      # он не попадает.
+      - key: SEED_ADMIN_PASSWORD
+        sync: false
+      - key: COOKIE_SECURE
+        value: "true"

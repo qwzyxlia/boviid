@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 360" role="img" aria-label="Корова и планшет с зелёной галочкой: ветеринарная история чиста">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F3FAF5"/>
+      <stop offset="1" stop-color="#EAF4EE"/>
+    </linearGradient>
+    <linearGradient id="board" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#F1F8F4"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="560" height="360" rx="24" fill="url(#bg)"/>
+  <circle cx="430" cy="92" r="120" fill="#D1FAE5" opacity="0.55"/>
+  <circle cx="120" cy="300" r="90" fill="#D1FAE5" opacity="0.35"/>
+
+  <!-- Корова -->
+  <g transform="translate(52 92)">
+    <ellipse cx="150" cy="214" rx="138" ry="16" fill="#2D6A4F" opacity="0.10"/>
+    <g fill="#FFFFFF" stroke="#CFE0D6" stroke-width="2">
+      <rect x="56" y="142" width="20" height="72" rx="9"/>
+      <rect x="94" y="144" width="18" height="70" rx="8"/>
+      <rect x="186" y="142" width="20" height="72" rx="9"/>
+      <rect x="220" y="144" width="18" height="70" rx="8"/>
+    </g>
+    <g fill="#2B3A33">
+      <rect x="56" y="202" width="20" height="12" rx="5"/>
+      <rect x="94" y="202" width="18" height="12" rx="5"/>
+      <rect x="186" y="202" width="20" height="12" rx="5"/>
+      <rect x="220" y="202" width="18" height="12" rx="5"/>
+    </g>
+    <path d="M36 88c-4-38 28-62 76-64 44-2 84 14 98 48 10 24 4 58-16 74-22 18-62 22-98 16-30-6-52-34-60-74Z" fill="#FFFFFF" stroke="#CFE0D6" stroke-width="2"/>
+    <path d="M62 48c18-12 42-14 58-4 12 8 12 22 4 32-12 12-34 12-48 4-12-6-20-24-14-32Z" fill="#2B3A33" opacity="0.92"/>
+    <path d="M142 78c16-8 40-4 50 8 8 12 2 28-12 32-16 6-36 0-42-10-6-10-2-24 4-30Z" fill="#2B3A33" opacity="0.9"/>
+    <path d="M52 110c14-4 30 0 34 12 4 10-4 20-16 20-14 2-26-6-28-16-2-8 4-14 10-16Z" fill="#2B3A33" opacity="0.82"/>
+    <path d="M212 74c16-12 38-8 48 8 8 14 4 32-10 42-12 8-28 6-36-4-10-12-12-34-2-46Z" fill="#FFFFFF" stroke="#CFE0D6" stroke-width="2"/>
+    <path d="M236 82c8-4 18-2 22 4 4 8 0 18-8 20-8 4-18-2-20-10-2-6 2-12 6-14Z" fill="#2B3A33" opacity="0.88"/>
+    <path d="M212 74c-12-6-22-4-24 2-2 8 6 16 18 16Z" fill="#E7EFE9" stroke="#CFE0D6" stroke-width="2"/>
+    <ellipse cx="252" cy="112" rx="15" ry="11" fill="#E9C9C0"/>
+    <circle cx="238" cy="90" r="2.6" fill="#1F2A24"/>
+    <path d="M38 98c-18 12-26 42-20 64" fill="none" stroke="#CFE0D6" stroke-width="8" stroke-linecap="round"/>
+    <path d="M18 162c-4 8-2 14 6 16 6 2 12-2 10-8" fill="#2B3A33"/>
+  </g>
+
+  <!-- Планшет с галочкой -->
+  <g transform="translate(354 66)">
+    <rect x="8" y="14" width="150" height="196" rx="18" fill="#2D6A4F" opacity="0.12"/>
+    <rect width="150" height="196" rx="18" fill="url(#board)" stroke="#CFE0D6" stroke-width="2"/>
+    <rect x="52" y="-8" width="46" height="18" rx="8" fill="#2D6A4F"/>
+    <rect x="20" y="30" width="110" height="10" rx="5" fill="#D1FAE5"/>
+    <rect x="20" y="50" width="76" height="7" rx="3.5" fill="#DCEBE3"/>
+    <rect x="20" y="66" width="90" height="7" rx="3.5" fill="#DCEBE3"/>
+    <circle cx="75" cy="126" r="34" fill="#D1FAE5"/>
+    <path d="M59 126l11 12 22-26" fill="none" stroke="#10B981" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="34" y="172" width="82" height="7" rx="3.5" fill="#DCEBE3"/>
+  </g>
+
+  <!-- Щит -->
+  <g transform="translate(462 196)">
+    <path d="M36 0 72 13v30c0 30-18 50-36 58C18 93 0 73 0 43V13Z" fill="#10B981" opacity="0.14"/>
+    <path d="M36 8 64 18v25c0 24-14 40-28 47-14-7-28-23-28-47V18Z" fill="none" stroke="#10B981" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M24 42l8 9 16-19" fill="none" stroke="#10B981" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

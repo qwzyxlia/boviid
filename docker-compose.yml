@@ -1,0 +1,22 @@
+services:
+  boviid:
+    build: .
+    image: boviid:latest
+    restart: unless-stopped
+    ports:
+      - "3100:3100"
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: "3100"
+      # SQLite на named volume: данные переживают перезапуск и пересборку.
+      DATABASE_URL: "file:/app/data-db/dev.db"
+      # Локальный docker работает по http, поэтому Secure-cookie выключаем.
+      # На хостинге с HTTPS уберите строку (или поставьте "true").
+      COOKIE_SECURE: "false"
+    volumes:
+      - boviid-data:/app/data-db
+
+volumes:
+  boviid-data:

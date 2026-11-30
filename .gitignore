@@ -1,0 +1,24 @@
+# Зависимости и сборка
+node_modules/
+.next/
+out/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Секреты: в репозитории только шаблон
+.env
+.env.*
+!.env.example
+
+# Локальная база и её служебные файлы (создаётся `npm run seed`)
+prisma/*.db
+prisma/*.db-journal
+prisma/*.db-wal
+prisma/*.db-shm
+
+# Логи, кеши, ОС
+*.log
+.vercel
+.DS_Store
+Thumbs.db

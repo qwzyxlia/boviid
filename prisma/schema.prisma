@@ -1,0 +1,386 @@
+// BoviID — единая цифровая модель стада КРС.
+//
+// ВАЖНО О ПРОДОВОЛЬСТВЕННОЙ БД:
+// MVP работает на SQLite (файл prisma/dev.db) — это позволяет запустить прототип
+// одной командой без Docker и администрирования. Схема намеренно не использует
+// SQLite-специфичных типов/сырого SQL: для пилота достаточно заменить provider
+// на "postgresql" и выполнить миграции заново (подробности в README).
+//
+// Строковые поля-справочники (status, sex, result) описаны константами в
+// src/lib/domain.ts. SQLite-коннектор Prisma не поддерживает enum, поэтому
+// канонические значения хранятся строками и валидируются на уровне приложения.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// Животное — центральная сущность. Одна запись = одна физическая особь.
+/// Инвентарный номер НЕ уникален: в исходных данных он переиспользуется после
+/// выбытия (68 случаев). Поэтому связи событий строятся с учётом даты рождения
+/// и даты выбытия, а не только по номеру.
+model Animal {
+  id              Int       @id @default(autoincrement())
+  inventoryNo     Int
+  inzh            String?
+  inzhDigits      String?
+  name            String?
+  nameLower       String?
+  sex             String?   // FEMALE | MALE | UNKNOWN
+  breedId         Int?
+  breedRaw        String?
+  groupId         Int?
+  groupRaw        String?
+  status          String    @default("UNKNOWN") // ACTIVE | SOLD | LEFT | CULLED | DEAD | UNKNOWN
+  birthDate       DateTime?
+  arrivalDate     DateTime?
+  origin          String?
+  originCountryNo String?
+  motherId        Int?
+  fatherBullId    Int?
+  inRegistry      Boolean   @default(true)
+  notes           String?
+  /// Нижний регистр "inv | inzh | имя" — для поиска без учёта регистра в SQLite.
+  searchKey       String?
+  /// Оперативный статус здоровья. Пересчитывается после каждой мутации
+  /// ветжурнала/перемещения: HEALTHY | SICK | TREATMENT | QUARANTINE.
+  healthStatus    String    @default("HEALTHY")
+  /// Срок ожидания молока после антибиотиков — вычисляется из MedicalRecord
+  /// (дата + курс + milkWithdrawalDays) и хранится для быстрых алертов.
+  milkWithdrawalDays  Int?
+  milkWithdrawalUntil DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  breed       Breed?     @relation(fields: [breedId], references: [id], onDelete: SetNull)
+  group       HerdGroup? @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  mother      Animal?    @relation("AnimalMother", fields: [motherId], references: [id], onDelete: SetNull)
+  offspring   Animal[]   @relation("AnimalMother")
+  father      Bull?      @relation(fields: [fatherBullId], references: [id], onDelete: SetNull)
+
+  inseminations   Insemination[]
+  calvings        Calving[]          @relation("CalvingMother")
+  calvingsAsCalf  Calving[]          @relation("CalvingCalf")
+  milkTests       MilkTest[]
+  medicalRecords  MedicalRecord[]
+  vetEvents       VetEvent[]
+  movements       Movement[]
+  disposal        Disposal?
+  issues          DataQualityIssue[]
+  auditLogs       AuditLog[]
+  tasks           Task[]
+
+  @@index([inventoryNo])
+  @@index([inzh])
+  @@index([inzhDigits])
+  @@index([status])
+  @@index([groupId])
+  @@index([searchKey])
+  @@index([inventoryNo, birthDate])
+}
+
+model Breed {
+  id      Int      @id @default(autoincrement())
+  name    String   @unique
+  animals Animal[]
+}
+
+/// Группы унифицированы: "Дойное 2" и "Дойная гр. 2" — одна группа.
+model HerdGroup {
+  id        Int    @id @default(autoincrement())
+  name      String @unique
+  category  String @default("OTHER") // MILKING | DRY | HEIFER | CALF | MATERNITY | QUARANTINE | HOSPITAL | OTHER
+  sortOrder Int    @default(100)
+
+  animals        Animal[]
+  movementsFrom  Movement[] @relation("MovementFrom")
+  movementsTo    Movement[] @relation("MovementTo")
+  users          User[]     @relation("UserAssignedGroup")
+}
+
+model Bull {
+  id             Int            @id @default(autoincrement())
+  code           String         @unique
+  name           String?
+  breed          String?
+  supplier       String?
+  country        String?
+  inseminations  Insemination[]
+  offspring      Animal[]
+}
+
+model Insemination {
+  id             Int       @id @default(autoincrement())
+  animalId       Int
+  date           DateTime
+  bullId         Int?
+  bullRaw        String?
+  sexedSemen     Boolean?
+  technician     String?
+  heatDetection  String?
+  ultrasoundDate DateTime?
+  result         String    @default("UNKNOWN") // PREGNANT | OPEN | UNKNOWN
+  /// IMPORT — строка из Excel, MANUAL — внесено через интерфейс.
+  source         String    @default("IMPORT")
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @default(now()) @updatedAt
+
+  animal Animal @relation(fields: [animalId], references: [id], onDelete: Cascade)
+  bull   Bull?  @relation(fields: [bullId], references: [id], onDelete: SetNull)
+
+  @@index([animalId, date])
+  @@index([date])
+}
+
+model Calving {
+  id             Int      @id @default(autoincrement())
+  motherId       Int
+  date           DateTime
+  lactationNo    Int?
+  course         String?  // EASY | ASSISTED | HARD | UNKNOWN
+  calfSex        String?  // FEMALE | MALE | UNKNOWN
+  calfWeightKg   Float?
+  calfInventoryNo Int?
+  calfAnimalId   Int?
+  notes          String?
+  source         String   @default("IMPORT")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @default(now()) @updatedAt
+
+  mother Animal  @relation("CalvingMother", fields: [motherId], references: [id], onDelete: Cascade)
+  calf   Animal? @relation("CalvingCalf", fields: [calfAnimalId], references: [id], onDelete: SetNull)
+
+  @@index([motherId, date])
+  @@index([calfAnimalId])
+  @@index([date])
+}
+
+model MilkTest {
+  id         Int      @id @default(autoincrement())
+  animalId   Int
+  date       DateTime
+  milkKg     Float?
+  fatPct     Float?
+  proteinPct Float?
+  scc        Int?
+  dim        Int?
+  source     String   @default("IMPORT")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now()) @updatedAt
+
+  animal Animal @relation(fields: [animalId], references: [id], onDelete: Cascade)
+
+  @@unique([animalId, date])
+  @@index([date])
+}
+
+model Diagnosis {
+  id       Int    @id @default(autoincrement())
+  code     String @unique
+  name     String
+  category String @default("OTHER")
+
+  records MedicalRecord[]
+}
+
+model MedicalRecord {
+  id                 Int      @id @default(autoincrement())
+  animalId           Int?
+  animalRaw          String?
+  date               DateTime
+  diagnosisId        Int?
+  diagnosisRaw       String?
+  drug               String?
+  dose               String?
+  route              String?
+  courseDays         Int?
+  milkWithdrawalDays Int?
+  vetName            String?
+  linkStatus         String   @default("LINKED") // LINKED | UNLINKED | AMBIGUOUS
+  note               String?
+  source             String   @default("IMPORT")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @default(now()) @updatedAt
+
+  animal    Animal?    @relation(fields: [animalId], references: [id], onDelete: SetNull)
+  diagnosis Diagnosis? @relation(fields: [diagnosisId], references: [id], onDelete: SetNull)
+
+  @@index([animalId, date])
+  @@index([date])
+  @@index([linkStatus])
+}
+
+model VetEvent {
+  id         Int      @id @default(autoincrement())
+  animalId   Int?
+  animalRaw  String?
+  date       DateTime
+  type       String   // TUBERCULIN | BRUCELLOSIS | FMD | ANTHRAX | IBR_BVD_PI3 | LEUKOSIS | OTHER
+  typeRaw    String?
+  method     String?
+  series     String?
+  result     String   @default("UNKNOWN") // NEGATIVE | POSITIVE | NA | UNKNOWN
+  resultRaw  String?
+  linkStatus String   @default("LINKED")
+  source     String   @default("IMPORT")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now()) @updatedAt
+
+  animal Animal? @relation(fields: [animalId], references: [id], onDelete: SetNull)
+
+  @@index([animalId, date])
+  @@index([type, date])
+}
+
+model Movement {
+  id          Int      @id @default(autoincrement())
+  animalId    Int
+  date        DateTime
+  fromGroupId Int?
+  toGroupId   Int?
+  fromRaw     String?
+  toRaw       String?
+  reason      String?
+  source      String   @default("IMPORT")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now()) @updatedAt
+
+  animal    Animal     @relation(fields: [animalId], references: [id], onDelete: Cascade)
+  fromGroup HerdGroup? @relation("MovementFrom", fields: [fromGroupId], references: [id], onDelete: SetNull)
+  toGroup   HerdGroup? @relation("MovementTo", fields: [toGroupId], references: [id], onDelete: SetNull)
+
+  @@index([animalId, date])
+  @@index([date])
+}
+
+model Disposal {
+  id           Int      @id @default(autoincrement())
+  animalId     Int      @unique
+  date         DateTime
+  inzh         String?
+  inventoryNo  Int?
+  kind         String?  // SALE | CULLING | DEATH | OTHER
+  kindRaw      String?
+  reason       String?
+  liveWeightKg Float?
+  actNo        String?
+  source       String   @default("IMPORT")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @default(now()) @updatedAt
+
+  animal Animal @relation(fields: [animalId], references: [id], onDelete: Cascade)
+
+  @@index([date])
+}
+
+/// Журнал проблем импорта: дубли, переиспользованные номера, несвязанные
+/// медзаписи и т.п. Используется на дашборде и на странице «Качество данных».
+model DataQualityIssue {
+  id         Int      @id @default(autoincrement())
+  severity   String   @default("WARNING") // INFO | WARNING | ERROR
+  category   String
+  entity     String
+  recordRef  String?
+  message    String
+  animalId   Int?
+  resolved   Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  animal Animal? @relation(fields: [animalId], references: [id], onDelete: SetNull)
+
+  @@index([category])
+  @@index([severity])
+}
+
+model ImportRun {
+  id          Int      @id @default(autoincrement())
+  sourceFile  String
+  startedAt   DateTime @default(now())
+  finishedAt  DateTime?
+  rowsRead    Int      @default(0)
+  animals     Int      @default(0)
+  events      Int      @default(0)
+  issues      Int      @default(0)
+  statsJson   String?
+}
+
+/// Пользователь платформы. Пароль хранится только в виде scrypt-хэша.
+/// Роль — строка, чтобы не зависеть от enum в SQLite; значения валидируются
+/// в src/lib/auth/roles.ts (DIRECTOR | VET | ZOOTECHNICIAN | OPERATOR).
+model User {
+  id              Int      @id @default(autoincrement())
+  email           String   @unique
+  passwordHash    String
+  fullName        String
+  role            String
+  isActive        Boolean  @default(true)
+  /// Для ветврача: если задана группа, он может менять ветзаписи только
+  /// животных этой группы. NULL — все животные хозяйства.
+  assignedGroupId Int?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  assignedGroup HerdGroup? @relation("UserAssignedGroup", fields: [assignedGroupId], references: [id], onDelete: SetNull)
+  auditLogs     AuditLog[] @relation("AuditActor")
+  reverts       AuditLog[] @relation("AuditRevertedBy")
+  assignedTasks Task[]     @relation("TaskAssignee")
+  createdTasks  Task[]     @relation("TaskCreator")
+
+  @@index([role])
+  @@index([assignedGroupId])
+}
+
+model Task {
+  id          Int      @id @default(autoincrement())
+  title       String
+  note        String?
+  /// OPEN | IN_PROGRESS | DONE
+  status      String   @default("OPEN")
+  dueDate     DateTime?
+  animalId    Int?
+  assigneeId  Int?
+  createdById Int?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now()) @updatedAt
+
+  animal    Animal? @relation(fields: [animalId], references: [id], onDelete: SetNull)
+  assignee  User?   @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  createdBy User?   @relation("TaskCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([assigneeId, status])
+  @@index([animalId])
+  @@index([dueDate])
+}
+
+/// Неизменяемый журнал действий. Хранит снимок «до/после», чтобы руководитель
+/// мог отменить ошибочную запись сотрудника, не теряя историю.
+model AuditLog {
+  id           Int      @id @default(autoincrement())
+  actorId      Int?
+  actorName    String
+  actorRole    String
+  action       String   // CREATE | UPDATE | DELETE | REVERT | LOGIN | REGISTER | USER_CREATE | USER_UPDATE
+  entity       String   // Animal | Insemination | Calving | MilkTest | MedicalRecord | VetEvent | Movement | Disposal | User
+  entityId     Int?
+  animalId     Int?
+  summary      String
+  beforeJson   String?
+  afterJson    String?
+  revertedAt   DateTime?
+  revertedById Int?
+  createdAt    DateTime @default(now())
+
+  actor      User?   @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  revertedBy User?   @relation("AuditRevertedBy", fields: [revertedById], references: [id], onDelete: SetNull)
+  animal     Animal? @relation(fields: [animalId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([entity, entityId])
+  @@index([animalId])
+  @@index([action])
+}
+

@@ -1,0 +1,151 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-canvas text-ink antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    /* Едва заметный агро-паттерн (соты) — 3% яркости, данные остаются важнее. */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='49' viewBox='0 0 28 49'%3E%3Cg fill='%232D6A4F' fill-opacity='0.035' fill-rule='evenodd'%3E%3Cpath d='M13.99 9.25l13 7.5v15l-13 7.5L1 31.75v-15l12.99-7.5zM3 17.5v12.7l10.99 6.35 11-6.35V17.5l-11-6.4L3 17.5zM0 15l13 7.5V32L0 24.5V15zM15 0l13 7.5V15l-13 7.5L2 15V7.5L15 0z'/%3E%3C/g%3E%3C/svg%3E");
+  }
+
+  ::selection {
+    background: #d3ec7c;
+    color: #18211b;
+  }
+
+  button,
+  a,
+  input,
+  select {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  input,
+  select {
+    @apply outline-none;
+  }
+
+  table {
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-xl border border-line bg-white shadow-card;
+  }
+
+  .card-pad {
+    @apply p-5 sm:p-6;
+  }
+
+  .eyebrow {
+    @apply text-[11px] font-semibold uppercase tracking-[0.16em] text-muted;
+  }
+
+  .section-title {
+    @apply text-base font-semibold tracking-[-0.01em] text-ink;
+  }
+
+  .muted {
+    @apply text-sm text-muted;
+  }
+
+  .focus-ring {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2;
+  }
+
+  .table-base {
+    @apply w-full text-left text-sm;
+  }
+
+  .table-base thead th {
+    @apply whitespace-nowrap border-b border-line bg-canvas/80 px-3 py-3 text-[11px] font-semibold uppercase tracking-[0.09em] text-muted;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+  }
+
+  .table-base tbody tr:hover {
+    @apply bg-[#F1F5F9];
+  }
+
+  .table-base tbody td {
+    @apply border-b border-line/70 px-3 py-3 align-middle;
+  }
+
+  .table-base tbody tr:last-child td {
+    @apply border-b-0;
+  }
+
+  .table-base tbody tr {
+    @apply transition-colors hover:bg-[#F1F5F9];
+  }
+
+  .code {
+    @apply rounded-md bg-canvas px-1.5 py-0.5 font-mono text-[12px] text-ink;
+  }
+
+  .role-chip-active {
+    @apply bg-brand-700 text-white shadow-sm;
+  }
+
+  .input-base {
+    @apply h-11 w-full rounded-lg border border-line bg-white px-3.5 text-sm text-ink placeholder:text-muted/70 focus:border-brand-400 focus:ring-2 focus:ring-brand-100;
+  }
+
+  .field-label {
+    @apply mb-1.5 block text-[12px] font-semibold text-ink;
+  }
+
+  .btn-primary {
+    @apply inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-brand-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-600 disabled:opacity-60;
+  }
+
+  .btn-secondary {
+    @apply inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-line bg-white px-4 text-sm font-semibold text-ink transition-colors hover:bg-[#F1F5F9];
+  }
+}
+
+/* Аккуратный горизонтальный скролл для широких таблиц на ноутбуках. */
+.table-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5c4 transparent;
+}
+
+.table-scroll::-webkit-scrollbar {
+  height: 8px;
+}
+
+.table-scroll::-webkit-scrollbar-thumb {
+  background: #cbd5c4;
+  border-radius: 999px;
+}
+
+@media print {
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: white;
+  }
+
+  .card {
+    box-shadow: none;
+    break-inside: avoid;
+  }
+}

@@ -1,0 +1,18 @@
+# Единые переводы строк в репозитории: LF. Windows-скрипты — CRLF.
+* text=auto eol=lf
+
+*.sh text eol=lf
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+
+# Бинарные файлы (Git не должен пытаться их диффить)
+*.xlsx binary
+*.xls binary
+*.db binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
