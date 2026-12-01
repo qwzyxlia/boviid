@@ -19,12 +19,27 @@ esac
 
 mkdir -p "$(dirname "$DB_PATH")"
 
+# В образе уже лежит готовая витрина (Dockerfile: migrate deploy + import).
+# Копируем её на диск, если путь отличается (например, persistent volume).
+BAKED_DB="prisma/dev.db"
+if [ "$DB_PATH" != "$BAKED_DB" ] && [ ! -s "$DB_PATH" ] && [ -s "$BAKED_DB" ]; then
+  echo "[boviid] Копирую подготовленную базу в $DB_PATH"
+  cp "$BAKED_DB" "$DB_PATH"
+fi
+
+# Страховка: если базы нет совсем (образ собран без данных), собираем её здесь.
 if [ "${SEED_ON_START:-true}" = "true" ] && [ ! -s "$DB_PATH" ]; then
-  echo "[boviid] База не найдена. Применяю миграции и импортирую Excel (≈30 секунд)..."
+  echo "[boviid] База не найдена. Применяю миграции и импортирую Excel (≈2 минуты)..."
   npx prisma migrate deploy
   npm run import
+fi
+
+# Демо-пользователи создаются всегда: пароль приходит только из окружения,
+# в образ он не попадает. Скрипт идемпотентен — существующих не трогает.
+if [ -n "$SEED_ADMIN_PASSWORD" ]; then
   npm run seed:users
-  echo "[boviid] Импорт завершён: $DB_PATH"
+else
+  echo "[boviid] SEED_ADMIN_PASSWORD не задан — демо-пользователи не созданы."
 fi
 
 exec "$@"
